@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SMS - Student Management System</title>
+    <style>
+        /* External styles from style.css are replaced with these new styles */
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #89253e 0%, #f7797d 50%, #fbd786 100%); /* Vibrant purple-orange gradient */
+            overflow: hidden;
+            position: relative;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        /* Fluid shapes for a modern background */
+        body::before,
+        body::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+            opacity: 0.5;
+            z-index: 0;
+        }
+
+        body::before {
+            width: 450px;
+            height: 450px;
+            background: #f7797d;
+            top: -15%;
+            left: -15%;
+            animation: float 18s infinite alternate;
+        }
+
+        body::after {
+            width: 350px;
+            height: 350px;
+            background: #89253e;
+            bottom: -20%;
+            right: -10%;
+            animation: float 22s infinite alternate-reverse;
+        }
+
+        @keyframes float {
+            from { transform: translateY(0) translateX(0) rotate(0deg); }
+            to { transform: translateY(50px) translateX(-70px) rotate(45deg); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 20px;
+            padding: 30px 40px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2 {
+            text-align: center;
+            color: #fff;
+            font-weight: 600;
+            margin-bottom: 25px;
+        }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #eee; font-size: 14px; }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(0, 0, 0, 0.25);
+            color: #fff;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+        .form-group input::placeholder { color: #bbb; }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+
+        #login-btn { background: #f7797d; color: white; }
+        #login-btn:hover { background: #e66a6e; box-shadow: 0 0 15px rgba(247, 121, 125, 0.5); }
+
+        .reject-btn { background: transparent; border: 1px solid #f7797d; color: #f7797d; margin-top: 10px; }
+        .reject-btn:hover { background: rgba(247, 121, 125, 0.1); }
+
+        .toggle-link { display: block; text-align: center; margin-top: 20px; color: #f0f0f0; cursor: pointer; font-size: 14px; }
+        .toggle-link:hover { color: #fff; text-decoration: underline; }
+
+        .message-box { padding: 10px; border-radius: 5px; margin-bottom: 15px; text-align: center; }
+        .message-box.error { background: #ff4d4d; color: white; }
+        .message-box.success { background: #4caf50; color: white; }
+
+        .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; margin-right: 8px; vertical-align: middle; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="container" id="auth-container">
+    <!-- Login Section -->
+    <div id="login-section" class="fade-in">
+        <h2>Welcome Back</h2>
+        <div id="login-message"></div>
+        
+        <div class="form-group">
+            <label for="login-email">Email or Username</label>
+            <input type="text" id="login-email" placeholder="Enter your email or username">
+        </div>
+        
+        <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" placeholder="Enter your password">
+        </div>
+        
+        <button id="login-btn" onclick="handleLogin()">Sign In</button>
+        <button class="reject-btn">Reject</button>
+        <span class="toggle-link" onclick="toggleForms('signup')">Don't have an account? Sign Up</span>
+    </div>
+
+    <!-- Signup Section -->
+    <div id="signup-section" class="hidden">
+        <h2>Create Account</h2>
+        <div id="signup-message"></div>
+        
+        <div class="form-group">
+            <label for="reg-name">Full Name</label>
+            <input type="text" id="reg-name" placeholder="Enter your full name">
+        </div>
+        
+        <div class="form-group">
+            <label for="reg-email">Email Address</label>
+            <input type="email" id="reg-email" placeholder="Enter your email">
+        </div>
+        
+        <div class="form-group">
+            <label for="reg-course">Select Course</label>
+            <select id="reg-course">
+                <option value="">-- Select a Course --</option>
+                <option value="bca">BCA (Bachelor of Computer Applications)</option>
+                <option value="bcom">B.Com (Bachelor of Commerce)</option>
+                <option value="bba">BBA (Bachelor of Business Administration)</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="reg-password">Password</label>
+            <input type="password" id="reg-password" placeholder="Minimum 6 characters">
+        </div>
+        
+        <button id="signup-btn" onclick="handleSignup()">Continue</button>
+        <span class="toggle-link" onclick="toggleForms('login')">Already have an account? Sign In</span>
+    </div>
+
+    <!-- Marks Section -->
+    <div id="marks-section" class="hidden">
+        <h2>Enter Your Marks</h2>
+        <p style="text-align: center; color: #777; margin-bottom: 20px;">Please enter your marks out of 10 for each semester</p>
+        <div id="marks-message"></div>
+        
+        <div class="form-group">
+            <label for="sem1">Semester 1</label>
+            <input type="number" id="sem1" placeholder="e.g., 8.5" min="0" max="10" step="0.1">
+        </div>
+        
+        <div class="form-group">
+            <label for="sem2">Semester 2</label>
+            <input type="number" id="sem2" placeholder="e.g., 8.5" min="0" max="10" step="0.1">
+        </div>
+        
+        <div class="form-group">
+            <label for="sem3">Semester 3</label>
+            <input type="number" id="sem3" placeholder="e.g., 8.5" min="0" max="10" step="0.1">
+        </div>
+        
+        <div class="form-group">
+            <label for="sem4">Semester 4</label>
+            <input type="number" id="sem4" placeholder="e.g., 8.5" min="0" max="10" step="0.1">
+        </div>
+        
+        <div class="form-group">
+            <label for="sem5">Semester 5</label>
+            <input type="number" id="sem5" placeholder="e.g., 8.5" min="0" max="10" step="0.1">
+        </div>
+        
+        <button id="marks-btn" onclick="submitMarks()">Complete Registration</button>
+    </div>
+</div>
+
+<script>
+    let newStudentId = null;
+
+    function showMessage(elementId, message, isError = false) {
+        const messageBox = document.getElementById(elementId);
+        messageBox.innerHTML = `<div class="message-box ${isError ? 'error' : 'success'}">${message}</div>`;
+        setTimeout(() => { messageBox.innerHTML = ''; }, 5000);
+    }
+
+    function setButtonLoading(buttonId, isLoading) {
+        const btn = document.getElementById(buttonId);
+        if (isLoading) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Processing...';
+        } else {
+            btn.disabled = false;
+            btn.innerHTML = ['login-btn', 'signup-btn'].includes(buttonId) 
+                ? (buttonId === 'login-btn' ? 'Sign In' : 'Continue')
+                : 'Complete Registration';
+        }
+    }
+
+    function toggleForms(view) {
+        document.getElementById('login-section').classList.add('hidden');
+        document.getElementById('signup-section').classList.add('hidden');
+        document.getElementById('marks-section').classList.add('hidden');
+        const section = document.getElementById(`${view}-section`);
+        section.classList.remove('hidden');
+        section.classList.add('fade-in');
+    }
+
+    async function handleLogin() {
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+
+        if (!email || !password) {
+            showMessage('login-message', 'Please fill in all fields', true);
+            return;
+        }
+
+        setButtonLoading('login-btn', true);
+        try {
+            const res = await fetch('http://localhost:3000/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await res.json();
+
+            if (data.role === 'admin') {
+                window.location.href = 'admin.html';
+            } else if (data.role === 'student') {
+                localStorage.setItem('student', JSON.stringify(data.student));
+                window.location.href = 'dashboard.html';
+            } else {
+                showMessage('login-message', data.message || 'Login failed', true);
+            }
+        } catch (error) {
+            showMessage('login-message', 'Connection error. Please try again.', true);
+        } finally {
+            setButtonLoading('login-btn', false);
+        }
+    }
+
+    async function handleSignup() {
+        const name = document.getElementById('reg-name').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        const course = document.getElementById('reg-course').value;
+        const password = document.getElementById('reg-password').value;
+
+        if (!name || !email || !course || !password) {
+            showMessage('signup-message', 'Please fill in all fields', true);
+            return;
+        }
+
+        if (!email.includes('@')) {
+            showMessage('signup-message', 'Please enter a valid email address', true);
+            return;
+        }
+
+        if (password.length < 6) {
+            showMessage('signup-message', 'Password must be at least 6 characters', true);
+            return;
+        }
+
+        setButtonLoading('signup-btn', true);
+        try {
+            const res = await fetch('http://localhost:3000/api/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, course, password })
+            });
+            const data = await res.json();
+            
+            if (data.studentId) {
+                newStudentId = data.studentId;
+                toggleForms('marks');
+            } else {
+                showMessage('signup-message', data.error || 'Signup failed', true);
+            }
+        } catch (error) {
+            showMessage('signup-message', 'Connection error. Please try again.', true);
+        } finally {
+            setButtonLoading('signup-btn', false);
+        }
+    }
+
+    // Playful button interaction for the sign-in button
+    const loginBtn = document.getElementById('login-btn');
+    if (loginBtn) {
+        loginBtn.addEventListener('mousemove', (e) => {
+            const rect = e.target.getBoundingClientRect();
+            const x = e.clientX - rect.left; // x position within the element
+            const y = e.clientY - rect.top;  // y position within the element
+
+            const moveX = (x - rect.width / 2) / 10; // Divide to make movement subtle
+            const moveY = (y - rect.height / 2) / 10;
+
+            loginBtn.style.transform = `translate(${moveX}px, ${moveY}px) scale(1.05)`;
+        });
+
+        loginBtn.addEventListener('mouseleave', () => {
+            loginBtn.style.transform = 'translate(0, 0) scale(1)';
+        });
+    }
+
+    async function submitMarks() {
+        const marks = [
+            Number(document.getElementById('sem1').value),
+            Number(document.getElementById('sem2').value),
+            Number(document.getElementById('sem3').value),
+            Number(document.getElementById('sem4').value),
+            Number(document.getElementById('sem5').value),
+        ];
+
+        if (marks.some(m => isNaN(m) || m < 0 || m > 10)) {
+            showMessage('marks-message', 'Please enter valid marks between 0 and 10', true);
+            return;
+        }
+
+        setButtonLoading('marks-btn', true);
+        try {
+            const res = await fetch('http://localhost:3000/api/marks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ studentId: newStudentId, marks })
+            });
+
+            if (res.ok) {
+                showMessage('marks-message', 'Registration complete! Redirecting to login...');
+                setTimeout(() => {
+                    toggleForms('login');
+                    document.getElementById('login-email').value = '';
+                    document.getElementById('login-password').value = '';
+                }, 1500);
+            } else {
+                showMessage('marks-message', 'Failed to submit marks', true);
+            }
+        } catch (error) {
+            showMessage('marks-message', 'Connection error. Please try again.', true);
+        } finally {
+            setButtonLoading('marks-btn', false);
+        }
+    }
+</script>
+</body>
+</html>
